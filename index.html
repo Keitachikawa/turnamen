@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bagan Turnamen 12 Tim - Interaktif</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111827; /* bg-gray-900 */
+        }
+        .tournament-bracket {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+        .round {
+            display: flex;
+            justify-content: center;
+            width: 100%;
+            margin-bottom: 50px;
+        }
+        .group-stage {
+            display: grid;
+            grid-template-columns: repeat(1, 1fr);
+            gap: 2rem;
+            width: 100%;
+            max-width: 1200px;
+        }
+        @media (min-width: 1024px) {
+            .group-stage {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        .group {
+            background-color: #1F2937; /* bg-gray-800 */
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            border: 1px solid #374151; /* border-gray-700 */
+            display: flex;
+            flex-direction: column;
+        }
+        .team-input {
+            background-color: #374151; /* bg-gray-700 */
+            color: #D1D5DB; /* text-gray-300 */
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 0.75rem;
+            font-weight: 600;
+            border: 2px solid transparent;
+            width: 100%;
+            transition: all 0.2s ease-in-out;
+        }
+        .team-input:focus {
+            outline: none;
+            border-color: #FBBF24; /* border-amber-400 */
+            background-color: #4B5563; /* bg-gray-600 */
+        }
+        .team-input:read-only {
+            background-color: #374151;
+            color: #9CA3AF; /* text-gray-400 */
+            cursor: not-allowed;
+        }
+        .winner-select {
+            background-color: #374151;
+            color: #D1D5DB;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            border: 2px solid #4B5563;
+            width: 100%;
+            cursor: pointer;
+        }
+        .winner-select:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .group-winner, .finalist-winner {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 2px solid #4B5563; /* border-gray-600 */
+            text-align: center;
+        }
+        .finalist-display, .champion-display {
+            background-color: #374151;
+            color: #D1D5DB;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            min-height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .group-winner .finalist-display {
+            background-color: #FBBF24;
+            color: #1F2937;
+            border: 2px solid #F59E0B;
+            box-shadow: 0 0 15px rgba(251, 191, 36, 0.5);
+        }
+        .champion-box {
+            background: linear-gradient(145deg, #FBBF24, #F59E0B);
+            color: #1F2937;
+            padding: 2rem;
+            border-radius: 1rem;
+            text-align: center;
+            border: 3px solid #FDE68A;
+            box-shadow: 0 0 25px rgba(251, 191, 36, 0.6);
+            width: 100%;
+            max-width: 400px;
+        }
+    </style>
+</head>
+<body class="text-white p-4 sm:p-6 md:p-8">
+
+    <div class="tournament-bracket">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl md:text-5xl font-bold tracking-tight">Bagan Turnamen</h1>
+            <p class="text-lg text-gray-400 mt-2">12 Tim • 3 Grup • 1 Juara</p>
+        </div>
+
+        <!-- Tombol Kontrol -->
+        <div class="flex space-x-4 mb-10">
+            <button id="lock-btn" class="bg-amber-500 hover:bg-amber-600 text-gray-900 font-bold py-2 px-6 rounded-lg transition duration-300">
+                Kunci Nama Tim & Pilih Pemenang
+            </button>
+            <button id="edit-btn" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-6 rounded-lg transition duration-300 hidden">
+                Ubah Nama Tim
+            </button>
+            <button id="reset-btn" class="bg-red-700 hover:bg-red-800 text-white font-bold py-2 px-6 rounded-lg transition duration-300">
+                Reset
+            </button>
+        </div>
+
+        <!-- Babak Penyisihan Grup -->
+        <div class="w-full mb-8 text-center">
+            <h2 class="text-3xl font-semibold border-b-2 border-gray-700 pb-2 inline-block">Babak Penyisihan Grup</h2>
+            <p class="text-gray-400 mt-2">Masukkan nama tim, kunci bagan, lalu pilih satu pemenang dari setiap grup.</p>
+        </div>
+        
+        <div class="round">
+            <div class="group-stage">
+                <!-- Grup Dinamis -->
+                <script>
+                    const groups = ['A', 'B', 'C'];
+                    const initialTeams = [
+                        'Tim Alpha', 'Tim Bravo', 'Tim Charlie', 'Tim Delta',
+                        'Tim Echo', 'Tim Foxtrot', 'Tim Golf', 'Tim Hotel',
+                        'Tim India', 'Tim Juliett', 'Tim Kilo', 'Tim Lima'
+                    ];
+                    let teamIndex = 0;
+                    groups.forEach(groupLetter => {
+                        document.write(`
+                        <div class="group" data-group="${groupLetter}">
+                            <h3 class="text-2xl font-bold text-center mb-4 text-amber-400">Grup ${groupLetter}</h3>
+                            <div class="teams-list flex-grow">
+                                ${Array.from({ length: 4 }).map(() => `
+                                    <input type="text" class="team-input" value="${initialTeams[teamIndex++]}" data-group="${groupLetter}">
+                                `).join('')}
+                            </div>
+                            <div class="group-winner">
+                                <span class="text-sm font-semibold text-gray-400 mb-2 block">PEMENANG GRUP ${groupLetter}</span>
+                                <select class="winner-select" data-group="${groupLetter}" disabled>
+                                    <option value="">-- Pilih Pemenang --</option>
+                                </select>
+                            </div>
+                        </div>
+                        `);
+                    });
+                </script>
+            </div>
+        </div>
+        
+        <!-- Babak Final -->
+        <div class="w-full mb-8 text-center">
+            <h2 class="text-3xl font-semibold border-b-2 border-gray-700 pb-2 inline-block">Babak Final</h2>
+            <p class="text-gray-400 mt-2">Tiga pemenang grup akan tampil di sini.</p>
+        </div>
+
+        <div class="final-round-container w-full">
+            <div class="finalists w-full flex flex-col md:flex-row justify-around items-center gap-6 mb-8 max-w-4xl mx-auto">
+                <div class="finalist text-center">
+                    <span class="text-sm font-semibold text-gray-400 mb-2 block">PEMENANG GRUP A</span>
+                    <div class="finalist-display w-64" id="finalist-A">Belum Ditentukan</div>
+                </div>
+                <div class="finalist text-center">
+                    <span class="text-sm font-semibold text-gray-400 mb-2 block">PEMENANG GRUP B</span>
+                    <div class="finalist-display w-64" id="finalist-B">Belum Ditentukan</div>
+                </div>
+                <div class="finalist text-center">
+                    <span class="text-sm font-semibold text-gray-400 mb-2 block">PEMENANG GRUP C</span>
+                    <div class="finalist-display w-64" id="finalist-C">Belum Ditentukan</div>
+                </div>
+            </div>
+
+            <!-- Pemilihan Juara -->
+            <div class="finalist-winner text-center max-w-md mx-auto mb-8">
+                 <span class="text-sm font-semibold text-gray-400 mb-2 block">PILIH JUARA TURNAMEN</span>
+                <select id="champion-select" class="winner-select" disabled>
+                    <option value="">-- Pilih Juara --</option>
+                </select>
+            </div>
+
+            <div class="champion-box mx-auto">
+                <h3 class="text-2xl font-bold uppercase tracking-wider">Juara Turnamen</h3>
+                <div id="champion-display" class="mt-4 text-4xl font-extrabold">
+                    -
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Konfirmasi Reset -->
+    <div id="reset-modal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center hidden z-50">
+        <div class="bg-gray-800 rounded-lg p-8 shadow-xl text-center max-w-sm mx-auto">
+            <h3 class="text-xl font-bold mb-4">Konfirmasi Reset</h3>
+            <p class="text-gray-300 mb-6">Apakah Anda yakin ingin mereset seluruh bagan? Semua data yang dimasukkan akan hilang.</p>
+            <div class="flex justify-center space-x-4">
+                <button id="confirm-reset-btn" class="bg-red-700 hover:bg-red-800 text-white font-bold py-2 px-6 rounded-lg transition duration-300">
+                    Ya, Reset
+                </button>
+                <button id="cancel-reset-btn" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-6 rounded-lg transition duration-300">
+                    Batal
+                </button>
+            </div>
+        </div>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const lockBtn = document.getElementById('lock-btn');
+    const editBtn = document.getElementById('edit-btn');
+    const resetBtn = document.getElementById('reset-btn');
+    const teamInputs = document.querySelectorAll('.team-input');
+    const winnerSelects = document.querySelectorAll('.winner-select');
+    const championSelect = document.getElementById('champion-select');
+    const resetModal = document.getElementById('reset-modal');
+    const confirmResetBtn = document.getElementById('confirm-reset-btn');
+    const cancelResetBtn = document.getElementById('cancel-reset-btn');
+
+    function setEditMode(isEditing) {
+        lockBtn.classList.toggle('hidden', !isEditing);
+        editBtn.classList.toggle('hidden', isEditing);
+
+        teamInputs.forEach(input => {
+            input.readOnly = !isEditing;
+        });
+
+        winnerSelects.forEach(select => {
+            select.disabled = isEditing;
+        });
+        championSelect.disabled = isEditing;
+
+        if (isEditing) {
+            winnerSelects.forEach(select => {
+                select.innerHTML = '<option value="">-- Pilih Pemenang --</option>';
+                select.value = '';
+            });
+            championSelect.innerHTML = '<option value="">-- Pilih Juara --</option>';
+            championSelect.value = '';
+            
+            document.getElementById('finalist-A').textContent = 'Belum Ditentukan';
+            document.getElementById('finalist-B').textContent = 'Belum Ditentukan';
+            document.getElementById('finalist-C').textContent = 'Belum Ditentukan';
+            document.getElementById('champion-display').textContent = '-';
+        }
+    }
+
+    lockBtn.addEventListener('click', () => {
+        setEditMode(false);
+        // Populate winner dropdowns
+        winnerSelects.forEach(select => {
+            const group = select.dataset.group;
+            const groupTeamInputs = document.querySelectorAll(`.team-input[data-group="${group}"]`);
+            
+            select.innerHTML = '<option value="">-- Pilih Pemenang --</option>';
+            
+            groupTeamInputs.forEach(input => {
+                if (input.value.trim() !== '') {
+                    const option = document.createElement('option');
+                    option.value = input.value;
+                    option.textContent = input.value;
+                    select.appendChild(option);
+                }
+            });
+        });
+    });
+
+    editBtn.addEventListener('click', () => {
+        setEditMode(true);
+    });
+    
+    resetBtn.addEventListener('click', () => {
+        resetModal.classList.remove('hidden');
+    });
+
+    cancelResetBtn.addEventListener('click', () => {
+        resetModal.classList.add('hidden');
+    });
+
+    confirmResetBtn.addEventListener('click', () => {
+        window.location.reload();
+    });
+
+    winnerSelects.forEach(select => {
+        select.addEventListener('change', (e) => {
+            const group = e.target.dataset.group;
+            const winnerName = e.target.value;
+            const finalistDisplay = document.getElementById(`finalist-${group}`);
+
+            finalistDisplay.textContent = winnerName || `Belum Ditentukan`;
+            updateChampionSelect();
+        });
+    });
+
+    function updateChampionSelect() {
+        const finalists = [];
+        document.querySelectorAll('.finalist-display').forEach(display => {
+            if (display.textContent !== 'Belum Ditentukan') {
+                finalists.push(display.textContent);
+            }
+        });
+
+        championSelect.innerHTML = '<option value="">-- Pilih Juara --</option>';
+        finalists.forEach(name => {
+            const option = document.createElement('option');
+            option.value = name;
+            option.textContent = name;
+            championSelect.appendChild(option);
+        });
+
+        championSelect.disabled = finalists.length < 3;
+    }
+    
+    championSelect.addEventListener('change', e => {
+        const championName = e.target.value;
+        document.getElementById('champion-display').textContent = championName || '-';
+    });
+
+    // Initial state
+    setEditMode(true);
+});
+</script>
+</body>
+</html>
+
